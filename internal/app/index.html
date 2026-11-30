@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Полка</title>
+  <style>
+    :root { color-scheme: dark; --bg:#12110f; --card:#24211c; --line:rgba(243,236,223,.12); --text:#f3ecdf; --muted:#b3a898; --accent:#e39b45; --ink:#1a1208; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:15px "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+    header { display:flex; gap:12px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
+    h1 { font-family: Georgia, serif; font-weight:500; font-size:28px; margin:0; }
+    input, button { font:inherit; color:inherit; }
+    input[type="search"], input[type="text"], input[type="password"] { background:#1b1916; border:1px solid var(--line); border-radius:999px; padding:8px 12px; }
+    button { border-radius:999px; border:1px solid var(--line); background:transparent; padding:8px 12px; cursor:pointer; }
+    button.primary { background:var(--accent); color:var(--ink); border:0; font-weight:650; }
+    .layout { display:grid; grid-template-columns:220px 1fr 300px; min-height:calc(100vh - 62px); }
+    nav, aside { padding:14px; }
+    nav { border-right:1px solid var(--line); }
+    aside { border-left:1px solid var(--line); }
+    .src { width:100%; text-align:left; display:flex; justify-content:space-between; margin:0 0 6px; }
+    .src.on { border-color:var(--accent); }
+    main { padding:16px; }
+    .banner { background:rgba(227,155,69,.14); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px; text-align:left; width:100%; }
+    .card.on { border-color:var(--accent); }
+    .name { display:block; margin-top:8px; }
+    .meta { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .badge { background:var(--accent); color:var(--ink); border-radius:999px; padding:1px 6px; font-size:11px; margin-left:6px; }
+    .note { color:var(--muted); }
+    .path { font-family: ui-monospace, monospace; font-size:12px; word-break:break-all; }
+    .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#1b1916; border:1px solid var(--line); padding:10px 14px; border-radius:12px; }
+    dialog { background:#1b1916; color:var(--text); border:1px solid var(--line); border-radius:16px; width:min(560px, calc(100% - 24px)); }
+    dialog::backdrop { background:rgba(0,0,0,.55); }
+    label { display:block; margin:10px 0; }
+    @media (max-width:900px) { .layout { grid-template-columns:1fr; } nav { display:flex; gap:8px; overflow:auto; } .src { width:auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Полка</h1>
+    <span id="count"></span>
+    <input id="q" type="search" placeholder="Поиск по названию" style="flex:1" />
+    <button id="settings" type="button">Настройки</button>
+    <button id="refresh" class="primary" type="button">Обновить</button>
+  </header>
+  <div class="layout">
+    <nav id="sources"></nav>
+    <main>
+      <div id="banners"></div>
+      <div id="grid" class="grid"></div>
+    </main>
+    <aside id="details"><h2>Выберите игру</h2><p class="note">Ярлык с рабочего стола пропадает сам, как только файла ярлыка больше нет. Игра из Steam остаётся, пока она установлена в Steam. Скрыть можно любую карточку.</p></aside>
+  </div>
+  <dialog id="dlg">
+    <h2>Настройки</h2>
+    <p class="note">Список игр каждый раз читается с диска. Удалённый ярлык сюда не возвращается. Реестр читается напрямую, без PowerShell.</p>
+    <label>Папка с играми <input id="folder" type="text" placeholder="D:\Games" style="width:100%" /></label>
+    <button id="add-folder" class="primary" type="button">Добавить папку</button>
+    <ul id="folders"></ul>
+    <label><input id="start-menu" type="checkbox" /> Ещё и меню Пуск (по умолчанию выключено: оттуда ярлыки остаются после удаления с рабочего стола)</label>
+    <label><input id="startup" type="checkbox" /> Запускать вместе с Windows</label>
+    <p><button id="unhide" type="button">Вернуть скрытые</button> <span id="hidden" class="note"></span></p>
+    <form method="dialog"><button>Закрыть</button></form>
+  </dialog>
+  <script>
+    const titles = { steam:"Steam", epic:"Epic Games", gog:"GOG", xbox:"Xbox", shortcut:"Ярлык", folder:"Папка" };
+    let games = [], notices = [], settings = { favorites:[] }, source = "all", selected = null;
+    const $ = (id) => document.getElementById(id);
+    function toast(text) {
+      const el = document.createElement("div");
+      el.className = "toast"; el.textContent = text; document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+    async function loadSettings() {
+      settings = await fetch("/api/settings").then(r => r.json());
+      $("start-menu").checked = !!settings.includeStartMenu;
+      $("startup").checked = !!settings.launchAtStartup;
+      $("hidden").textContent = settings.hidden ? "скрыто: " + settings.hidden : "";
+      $("folders").innerHTML = (settings.folders || []).map(f => `<li>${f} <button data-rm="${f}" type="button">Убрать</button></li>`).join("") || "<li class='note'>Папок нет</li>";
+    }
+    async function refresh() {
+      const data = await fetch("/api/scan").then(r => r.json());
+      games = data.games || [];
+      notices = data.notices || [];
+      render();
+    }
+    function visible() {
+      const q = $("q").value.trim().toLowerCase();
+      return games.filter(g => (source === "all" || g.source === source) && (!q || g.name.toLowerCase().includes(q)));
+    }
+    function render() {
+      $("count").textContent = games.length + " игр";
+      const counts = {};
+      for (const g of games) counts[g.source] = (counts[g.source] || 0) + 1;
+      const order = ["all","steam","epic","gog","xbox","shortcut","folder"];
+      $("sources").innerHTML = order.map(id => {
+        const n = id === "all" ? games.length : (counts[id] || 0);
+        const label = id === "all" ? "Все" : titles[id];
+        return `<button class="src ${source===id?"on":""}" data-src="${id}" type="button"><span>${label}</span><span>${n}</span></button>`;
+      }).join("") + `<p class="note">Ярлыки — только текущий рабочий стол.</p>`;
+      $("banners").innerHTML = notices.map(n => `<p class="banner">${n}</p>`).join("");
+      const list = visible();
+      $("grid").innerHTML = list.map(g => `<button class="card ${selected===g.id?"on":""}" data-id="${g.id}" type="button"><span class="meta">${titles[g.source]||g.source}${g.needsUpdate?' <span class="badge">Обновление</span>':''}${g.running?' <span class="badge">Запущена</span>':''}</span><span class="name">${escapeHtml(g.name)}</span></button>`).join("") || `<p class="note">Ничего нет. Если ярлык удалён с рабочего стола, его здесь больше не будет.</p>`;
+      const game = games.find(g => g.id === selected);
+      if (!game) return;
+      const cmd = game.launch.kind === "uri" ? game.launch.uri : (game.launch.file || "");
+      $("details").innerHTML = `<p class="meta">${titles[game.source]}</p><h2>${escapeHtml(game.name)}</h2>${game.note?`<p class="note">${escapeHtml(game.note)}</p>`:""}${game.needsUpdate?'<p class="note">В манифесте Steam есть обновление. Запуск всё равно уйдёт в клиент.</p>':''}<p class="path">${escapeHtml(cmd)}</p>${game.lnkPath?`<p class="path">${escapeHtml(game.lnkPath)}</p>`:""}<p><button class="primary" id="play" type="button">Запустить</button> <button id="hide" type="button">Скрыть</button></p>`;
+      $("play").onclick = () => launch(game.id);
+      $("hide").onclick = () => hide(game.id);
+    }
+    function escapeHtml(s) { return (s||"").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    async function launch(id) {
+      const res = await fetch("/api/launch", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id})});
+      const data = await res.json();
+      toast(data.message || (data.ok ? "Запущено" : "Ошибка"));
+    }
+    async function hide(id) {
+      await fetch("/api/hide", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id})});
+      selected = null;
+      await refresh();
+      toast("Скрыто. Вернуть можно в настройках.");
+    }
+    document.body.addEventListener("click", (ev) => {
+      const src = ev.target.closest("[data-src]");
+      if (src) { source = src.dataset.src; render(); }
+      const card = ev.target.closest("[data-id]");
+      if (card && ev.target.id !== "play") { selected = card.dataset.id; render(); }
+      const rm = ev.target.closest("[data-rm]");
+      if (rm) fetch("/api/folder", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:rm.dataset.rm, remove:true})}).then(() => loadSettings()).then(refresh);
+    });
+    $("q").addEventListener("input", render);
+    $("refresh").onclick = refresh;
+    $("settings").onclick = async () => { await loadSettings(); $("dlg").showModal(); };
+    $("add-folder").onclick = async () => {
+      const res = await fetch("/api/folder", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:$("folder").value})});
+      const data = await res.json();
+      if (!res.ok) { toast(data.message || "Не вышло"); return; }
+      $("folder").value = "";
+      await loadSettings(); await refresh();
+    };
+    $("start-menu").onchange = async (ev) => {
+      await fetch("/api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({includeStartMenu: ev.target.checked})});
+      await refresh();
+    };
+    $("startup").onchange = async (ev) => {
+      const res = await fetch("/api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({launchAtStartup: ev.target.checked})});
+      if (!res.ok) { const data = await res.json(); toast(data.message || "Автозапуск не записался"); }
+    };
+    $("unhide").onclick = async () => {
+      await fetch("/api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clearHidden:true})});
+      await loadSettings(); await refresh();
+    };
+    loadSettings().then(refresh);
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
