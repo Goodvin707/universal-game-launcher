@@ -14,6 +14,10 @@ const (
 	SourceFolder   Source = "folder"
 )
 
+// NoteSteamManual is a non-library shortcut stored inside Steam.
+// Dedupe treats it as loose, the same way as a desktop shortcut.
+const NoteSteamManual = "Added to Steam manually"
+
 // Launch describes how to start a game without a shell.
 type Launch struct {
 	Kind           string   `json:"kind"` // uri, exe, appsfolder

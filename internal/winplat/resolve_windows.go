@@ -301,8 +301,8 @@ func startExe(file string, args []string, cwd string) error {
 	return startExeCmd(file, args, cwd)
 }
 
-var errBadLaunch = errStr("некорректный запуск")
-var errShell = errStr("Windows не открыла ссылку. Проверьте, что лаунчер установлен.")
+var errBadLaunch = errStr("invalid launch")
+var errShell = errStr("Windows did not open the link. Check that the launcher is installed.")
 
 type errStr string
 

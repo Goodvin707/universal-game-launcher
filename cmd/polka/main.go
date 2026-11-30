@@ -13,13 +13,13 @@ func main() {
 	srv := app.New()
 	url, err := srv.Listen()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Не удалось открыть локальный порт:", err)
+		fmt.Fprintln(os.Stderr, "Could not open a local port:", err)
 		os.Exit(1)
 	}
-	fmt.Println("Полка:", url)
+	fmt.Println("Polka:", url)
 	if runtime.GOOS == "windows" {
 		if err := openWindow(url); err != nil {
-			fmt.Fprintln(os.Stderr, "Окно не открылось, запускаю браузер:", err)
+			fmt.Fprintln(os.Stderr, "Window did not open, starting the browser:", err)
 			openBrowser(url)
 			wait()
 		}

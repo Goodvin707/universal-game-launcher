@@ -13,7 +13,7 @@ func openWindow(url string) error {
 		Debug:     false,
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title:  "Полка",
+			Title:  "Polka",
 			Width:  1180,
 			Height: 780,
 			Center: true,
@@ -32,7 +32,7 @@ func openBrowser(url string) error {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
-var errNoWindow = errString("WebView2 не создался")
+var errNoWindow = errString("WebView2 window was not created")
 
 type errString string
 

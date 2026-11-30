@@ -54,7 +54,7 @@ func pushFolder(games *[]Game, seen map[string]struct{}, name, exe, install stri
 	}
 	*games = append(*games, Game{
 		ID: id, Source: SourceFolder, Name: title,
-		Note: "Добавлена из папки", InstallPath: install,
+		Note: "Added from a folder", InstallPath: install,
 		Launch: Launch{Kind: "exe", File: exe, Cwd: install},
 	})
 	return true

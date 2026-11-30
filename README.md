@@ -1,47 +1,39 @@
-# Полка
+# Polka
 
-Лаунчер игр для Windows на Go. Реестр, список процессов и запуск читаются обычными вызовами Windows. PowerShell нет, Electron нет.
+A Windows game launcher written in Go. The registry, the process list, and launches go through ordinary Windows calls. No PowerShell. No Electron.
 
-## Почему удалённые с рабочего стола игры больше не висят
+## Build in PowerShell
 
-Раньше ярлык искался сразу в нескольких местах: обычный `Desktop`, `OneDrive\Desktop` и меню Пуск. Удалил иконку с того рабочего стола, который видишь, а копия в другом каталоге оставалась, и Полка продолжала её показывать.
-
-Теперь ярлыки берутся только из настоящего рабочего стола (та папка, которую показывает оболочка Windows, включая переезд в OneDrive). Идентификатор — это сам файл `.lnk`. Файла нет, игры в списке нет. Меню Пуск выключено, его можно включить в настройках, если нужно. Игра из Steam при удалении ярлыка не исчезает: она установлена в Steam, на карточке так и написано. Такую карточку можно скрыть, вернуть скрытые — в настройках.
-
-Список игр на диск не записывается. При открытии и каждые несколько секунд он читается заново.
-
-## Сборка в PowerShell
-
-Нужен [Go 1.22+](https://go.dev/dl/) и Windows 10 или 11. WebView2 уже есть вместе с Edge. Если окно не создалось, Полка откроется в браузере на `127.0.0.1`.
+You need [Go 1.22+](https://go.dev/dl/) and Windows 10 or 11. WebView2 is already there with Edge. If the window cannot be created, Polka opens in the browser at `127.0.0.1`.
 
 ```powershell
-cd путь\к\репозиторию
+cd path\to\repository
 go build -ldflags="-H windowsgui -s -w" -o polka.exe .\cmd\polka
 .\polka.exe
 ```
 
-Каталог лучше без пробелов, например `C:\src\polka`.
+A path without spaces is easier, for example `C:\src\polka`.
 
-Автозапуск пишется в `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, не скриптом.
+Launch at startup is written to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, not as a script.
 
-## Что ищется
+## What gets scanned
 
-| Источник | Как |
+| Source | How |
 | --- | --- |
-| Steam | Реестр `Valve\Steam`, `libraryfolders.vdf`, `appmanifest_*.acf`. Запуск `steam://run/<appid>`. Бит обновления в манифесте показывает метку, но не роняет запуск. |
-| Epic | `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` и `AppDataPath` из реестра |
-| GOG | `HKLM\...\GOG.com\Games` и `goggame-*.info` |
-| Xbox | Папки `XboxGames` на фиксированных дисках и `ModifiableWindowsApps`, файл `MicrosoftGame.config` |
-| Ярлык | Только текущий рабочий стол |
-| Папка | Каталоги из настроек, по одной игре на подпапку |
+| Steam | Registry `Valve\Steam`, `libraryfolders.vdf`, `appmanifest_*.acf`. Launch with `steam://run/<appid>`. The update bit in the manifest shows a label and does not block launch. |
+| Epic | `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` and `AppDataPath` from the registry |
+| GOG | `HKLM\...\GOG.com\Games` and `goggame-*.info` |
+| Xbox | `XboxGames` folders on fixed drives and `ModifiableWindowsApps`, file `MicrosoftGame.config` |
+| Shortcut | The current desktop only |
+| Folder | Directories from settings, one game per subfolder |
 
-Если клиента Steam нет, будет сообщение, остальные источники всё равно читаются. «Запущена» ставится, если среди процессов есть exe из папки игры. Список процессов берётся через Toolhelp, и если какой-то процесс недоступен, сканирование не падает.
+If the Steam client is missing, you get a notice. The other sources are still read. "Running" is set when a process is an exe from the game folder. The process list comes from Toolhelp. A process that cannot be opened does not stop the scan.
 
-## Проверка без Windows
+## Check without Windows
 
 ```bash
 go test ./...
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o polka.exe ./cmd/polka
 ```
 
-Вторую команду можно выполнить и на Linux: получится `polka.exe` для Windows.
+The second command also works on Linux. It produces a Windows `polka.exe`.

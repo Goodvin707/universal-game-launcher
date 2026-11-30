@@ -13,7 +13,7 @@ import (
 
 func startExeCmd(file string, args []string, cwd string) error {
 	if _, err := os.Stat(file); err != nil {
-		return errStr("файл не найден: " + file)
+		return errStr("file not found: " + file)
 	}
 	cmd := exec.Command(file, args...)
 	if cwd != "" {

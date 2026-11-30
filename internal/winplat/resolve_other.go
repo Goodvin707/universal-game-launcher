@@ -15,7 +15,7 @@ func SetStartup(bool) error { return errOnlyWindows }
 
 func Launch(scan.Launch) error { return errOnlyWindows }
 
-var errOnlyWindows = errStr("запуск и реестр доступны в Windows-сборке")
+var errOnlyWindows = errStr("launch and the registry are only available in the Windows build")
 
 type errStr string
 

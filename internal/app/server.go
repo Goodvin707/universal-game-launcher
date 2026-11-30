@@ -83,7 +83,7 @@ func (s *Server) launch(w http.ResponseWriter, r *http.Request) {
 		ID string `json:"id"`
 	}
 	if err := readJSON(r, &body); err != nil {
-		writeErr(w, 400, "Некорректный запрос.")
+		writeErr(w, 400, "Invalid request.")
 		return
 	}
 	s.mu.Lock()
@@ -97,18 +97,18 @@ func (s *Server) launch(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 	if game == nil {
-		writeErr(w, 404, "Этой игры уже нет в списке. Обновите библиотеку.")
+		writeErr(w, 404, "That game is no longer in the list. Refresh the library.")
 		return
 	}
 	if err := winplat.Launch(game.Launch); err != nil {
 		writeErr(w, 500, err.Error())
 		return
 	}
-	msg := "Игра запущена."
+	msg := "Game launched."
 	if game.Running {
-		msg = "Игра уже была запущена. Команда отправлена ещё раз."
+		msg = "The game was already running. The command was sent again."
 	} else if game.Launch.Kind == "uri" {
-		msg = "Запуск передан лаунчеру."
+		msg = "Launch was passed to the launcher."
 	}
 	writeJSON(w, map[string]any{"ok": true, "message": msg})
 }
@@ -118,7 +118,7 @@ func (s *Server) hide(w http.ResponseWriter, r *http.Request) {
 		ID string `json:"id"`
 	}
 	if err := readJSON(r, &body); err != nil || body.ID == "" {
-		writeErr(w, 400, "Некорректный запрос.")
+		writeErr(w, 400, "Invalid request.")
 		return
 	}
 	s.mu.Lock()
@@ -133,7 +133,7 @@ func (s *Server) favorite(w http.ResponseWriter, r *http.Request) {
 		ID string `json:"id"`
 	}
 	if err := readJSON(r, &body); err != nil || body.ID == "" {
-		writeErr(w, 400, "Некорректный запрос.")
+		writeErr(w, 400, "Invalid request.")
 		return
 	}
 	s.mu.Lock()
@@ -169,7 +169,7 @@ func (s *Server) settingsHandler(w http.ResponseWriter, r *http.Request) {
 		ClearHidden      bool    `json:"clearHidden"`
 	}
 	if err := readJSON(r, &body); err != nil {
-		writeErr(w, 400, "Некорректный запрос.")
+		writeErr(w, 400, "Invalid request.")
 		return
 	}
 	if body.SteamGridDBKey != nil {
@@ -181,7 +181,7 @@ func (s *Server) settingsHandler(w http.ResponseWriter, r *http.Request) {
 	if body.LaunchAtStartup != nil {
 		s.settings.LaunchAtStartup = *body.LaunchAtStartup
 		if err := winplat.SetStartup(*body.LaunchAtStartup); err != nil && *body.LaunchAtStartup {
-			writeErr(w, 500, "Не удалось записать автозапуск: "+err.Error())
+			writeErr(w, 500, "Could not save launch at startup: "+err.Error())
 			return
 		}
 	}
@@ -189,7 +189,7 @@ func (s *Server) settingsHandler(w http.ResponseWriter, r *http.Request) {
 		s.settings.Hidden = nil
 	}
 	if err := config.Save(s.settings); err != nil {
-		writeErr(w, 500, "Не удалось сохранить настройки.")
+		writeErr(w, 500, "Could not save settings.")
 		return
 	}
 	writeJSON(w, s.publicSettings())
@@ -201,12 +201,12 @@ func (s *Server) folder(w http.ResponseWriter, r *http.Request) {
 		Remove bool   `json:"remove"`
 	}
 	if err := readJSON(r, &body); err != nil || strings.TrimSpace(body.Path) == "" {
-		writeErr(w, 400, "Нужен полный путь к папке.")
+		writeErr(w, 400, "A full folder path is required.")
 		return
 	}
 	path := strings.TrimSpace(body.Path)
 	if !filepath.IsAbs(path) {
-		writeErr(w, 400, "Нужен полный путь к папке.")
+		writeErr(w, 400, "A full folder path is required.")
 		return
 	}
 	s.mu.Lock()
@@ -222,13 +222,13 @@ func (s *Server) folder(w http.ResponseWriter, r *http.Request) {
 	} else {
 		info, err := os.Stat(path)
 		if err != nil || !info.IsDir() {
-			writeErr(w, 400, "Такая папка не найдена.")
+			writeErr(w, 400, "That folder was not found.")
 			return
 		}
 		s.settings.Folders = append(s.settings.Folders, path)
 	}
 	if err := config.Save(s.settings); err != nil {
-		writeErr(w, 500, "Не удалось сохранить папку.")
+		writeErr(w, 500, "Could not save the folder.")
 		return
 	}
 	writeJSON(w, s.publicSettings())

@@ -12,7 +12,7 @@ func Collect(in Input) Result {
 	var games []Game
 	var notices []string
 	if in.CheckSteam && len(in.SteamRoots) == 0 {
-		notices = append(notices, "Клиент Steam не найден. Пока его нет, игры Steam в библиотеке не появятся.")
+		notices = append(notices, "Steam client was not found. Steam games stay out of the library until it is installed.")
 	}
 	steamGames, _ := scanSteam(in.SteamRoots)
 	var sawSteamExe bool
@@ -23,7 +23,7 @@ func Collect(in Input) Result {
 		}
 	}
 	if len(in.SteamRoots) > 0 && !sawSteamExe {
-		notices = append(notices, "Папка Steam есть, но steam.exe не найден. Запуск через steam:// может не сработать.")
+		notices = append(notices, "The Steam folder is present, but steam.exe was not found. A steam:// launch may not work.")
 	}
 	games = append(games, steamGames...)
 	games = append(games, scanEpic(in.EpicDataDirs)...)
@@ -63,7 +63,7 @@ func dedupe(games []Game) []Game {
 				shadowed = true
 				break
 			}
-			loose := g.Source == SourceShortcut || g.Source == SourceFolder || g.Note == "Добавлена в Steam вручную"
+			loose := g.Source == SourceShortcut || g.Source == SourceFolder || g.Note == NoteSteamManual
 			if loose && exe != "" && other.InstallPath != "" && inside(other.InstallPath, exe) {
 				shadowed = true
 				break
@@ -77,7 +77,7 @@ func dedupe(games []Game) []Game {
 }
 
 func priority(g Game) int {
-	if g.Note == "Добавлена в Steam вручную" {
+	if g.Note == NoteSteamManual {
 		return 40
 	}
 	switch g.Source {

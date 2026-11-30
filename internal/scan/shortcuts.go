@@ -89,7 +89,7 @@ func shortcutGame(lnkPath string) (Game, bool) {
 		ID:          "shortcut:" + canon(lnkPath),
 		Source:      SourceShortcut,
 		Name:        display,
-		Note:        "Ярлык на рабочем столе",
+		Note:        "Desktop shortcut",
 		InstallPath: cwd,
 		LnkPath:     lnkPath,
 		Launch:      Launch{Kind: "exe", File: exe, Cwd: cwd},

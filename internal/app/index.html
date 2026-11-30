@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Полка</title>
+  <title>Polka</title>
   <style>
     :root { color-scheme: dark; --bg:#12110f; --card:#24211c; --line:rgba(243,236,223,.12); --text:#f3ecdf; --muted:#b3a898; --accent:#e39b45; --ink:#1a1208; }
     * { box-sizing: border-box; }
@@ -39,11 +39,11 @@
 </head>
 <body>
   <header>
-    <h1>Полка</h1>
+    <h1>Polka</h1>
     <span id="count"></span>
-    <input id="q" type="search" placeholder="Поиск по названию" style="flex:1" />
-    <button id="settings" type="button">Настройки</button>
-    <button id="refresh" class="primary" type="button">Обновить</button>
+    <input id="q" type="search" placeholder="Search by name" style="flex:1" />
+    <button id="settings" type="button">Settings</button>
+    <button id="refresh" class="primary" type="button">Refresh</button>
   </header>
   <div class="layout">
     <nav id="sources"></nav>
@@ -51,21 +51,21 @@
       <div id="banners"></div>
       <div id="grid" class="grid"></div>
     </main>
-    <aside id="details"><h2>Выберите игру</h2><p class="note">Ярлык с рабочего стола пропадает сам, как только файла ярлыка больше нет. Игра из Steam остаётся, пока она установлена в Steam. Скрыть можно любую карточку.</p></aside>
+    <aside id="details"><h2>Select a game</h2><p class="note">A desktop shortcut drops out on its own once the shortcut file is gone. A Steam game stays while it is installed in Steam. Any card can be hidden.</p></aside>
   </div>
   <dialog id="dlg">
-    <h2>Настройки</h2>
-    <p class="note">Список игр каждый раз читается с диска. Удалённый ярлык сюда не возвращается. Реестр читается напрямую, без PowerShell.</p>
-    <label>Папка с играми <input id="folder" type="text" placeholder="D:\Games" style="width:100%" /></label>
-    <button id="add-folder" class="primary" type="button">Добавить папку</button>
+    <h2>Settings</h2>
+    <p class="note">The game list is read from disk every time. A deleted shortcut does not come back. The registry is read directly, without PowerShell.</p>
+    <label>Games folder <input id="folder" type="text" placeholder="D:\Games" style="width:100%" /></label>
+    <button id="add-folder" class="primary" type="button">Add folder</button>
     <ul id="folders"></ul>
-    <label><input id="start-menu" type="checkbox" /> Ещё и меню Пуск (по умолчанию выключено: оттуда ярлыки остаются после удаления с рабочего стола)</label>
-    <label><input id="startup" type="checkbox" /> Запускать вместе с Windows</label>
-    <p><button id="unhide" type="button">Вернуть скрытые</button> <span id="hidden" class="note"></span></p>
-    <form method="dialog"><button>Закрыть</button></form>
+    <label><input id="start-menu" type="checkbox" /> Also include the Start menu (off by default: shortcuts there stay after you delete them from the desktop)</label>
+    <label><input id="startup" type="checkbox" /> Launch with Windows</label>
+    <p><button id="unhide" type="button">Restore hidden</button> <span id="hidden" class="note"></span></p>
+    <form method="dialog"><button>Close</button></form>
   </dialog>
   <script>
-    const titles = { steam:"Steam", epic:"Epic Games", gog:"GOG", xbox:"Xbox", shortcut:"Ярлык", folder:"Папка" };
+    const titles = { steam:"Steam", epic:"Epic Games", gog:"GOG", xbox:"Xbox", shortcut:"Shortcut", folder:"Folder" };
     let games = [], notices = [], settings = { favorites:[] }, source = "all", selected = null;
     const $ = (id) => document.getElementById(id);
     function toast(text) {
@@ -77,8 +77,8 @@
       settings = await fetch("/api/settings").then(r => r.json());
       $("start-menu").checked = !!settings.includeStartMenu;
       $("startup").checked = !!settings.launchAtStartup;
-      $("hidden").textContent = settings.hidden ? "скрыто: " + settings.hidden : "";
-      $("folders").innerHTML = (settings.folders || []).map(f => `<li>${f} <button data-rm="${f}" type="button">Убрать</button></li>`).join("") || "<li class='note'>Папок нет</li>";
+      $("hidden").textContent = settings.hidden ? "hidden: " + settings.hidden : "";
+      $("folders").innerHTML = (settings.folders || []).map(f => `<li>${escapeHtml(f)} <button data-rm="${escapeHtml(f)}" type="button">Remove</button></li>`).join("") || "<li class='note'>No folders</li>";
     }
     async function refresh() {
       const data = await fetch("/api/scan").then(r => r.json());
@@ -91,22 +91,22 @@
       return games.filter(g => (source === "all" || g.source === source) && (!q || g.name.toLowerCase().includes(q)));
     }
     function render() {
-      $("count").textContent = games.length + " игр";
+      $("count").textContent = games.length === 1 ? "1 game" : games.length + " games";
       const counts = {};
       for (const g of games) counts[g.source] = (counts[g.source] || 0) + 1;
       const order = ["all","steam","epic","gog","xbox","shortcut","folder"];
       $("sources").innerHTML = order.map(id => {
         const n = id === "all" ? games.length : (counts[id] || 0);
-        const label = id === "all" ? "Все" : titles[id];
+        const label = id === "all" ? "All" : titles[id];
         return `<button class="src ${source===id?"on":""}" data-src="${id}" type="button"><span>${label}</span><span>${n}</span></button>`;
-      }).join("") + `<p class="note">Ярлыки — только текущий рабочий стол.</p>`;
+      }).join("") + `<p class="note">Shortcuts come from the current desktop only.</p>`;
       $("banners").innerHTML = notices.map(n => `<p class="banner">${n}</p>`).join("");
       const list = visible();
-      $("grid").innerHTML = list.map(g => `<button class="card ${selected===g.id?"on":""}" data-id="${g.id}" type="button"><span class="meta">${titles[g.source]||g.source}${g.needsUpdate?' <span class="badge">Обновление</span>':''}${g.running?' <span class="badge">Запущена</span>':''}</span><span class="name">${escapeHtml(g.name)}</span></button>`).join("") || `<p class="note">Ничего нет. Если ярлык удалён с рабочего стола, его здесь больше не будет.</p>`;
+      $("grid").innerHTML = list.map(g => `<button class="card ${selected===g.id?"on":""}" data-id="${g.id}" type="button"><span class="meta">${titles[g.source]||g.source}${g.needsUpdate?' <span class="badge">Update</span>':''}${g.running?' <span class="badge">Running</span>':''}</span><span class="name">${escapeHtml(g.name)}</span></button>`).join("") || `<p class="note">Nothing here. A shortcut deleted from the desktop will not show up.</p>`;
       const game = games.find(g => g.id === selected);
       if (!game) return;
       const cmd = game.launch.kind === "uri" ? game.launch.uri : (game.launch.file || "");
-      $("details").innerHTML = `<p class="meta">${titles[game.source]}</p><h2>${escapeHtml(game.name)}</h2>${game.note?`<p class="note">${escapeHtml(game.note)}</p>`:""}${game.needsUpdate?'<p class="note">В манифесте Steam есть обновление. Запуск всё равно уйдёт в клиент.</p>':''}<p class="path">${escapeHtml(cmd)}</p>${game.lnkPath?`<p class="path">${escapeHtml(game.lnkPath)}</p>`:""}<p><button class="primary" id="play" type="button">Запустить</button> <button id="hide" type="button">Скрыть</button></p>`;
+      $("details").innerHTML = `<p class="meta">${titles[game.source]}</p><h2>${escapeHtml(game.name)}</h2>${game.note?`<p class="note">${escapeHtml(game.note)}</p>`:""}${game.needsUpdate?'<p class="note">The Steam manifest has an update. Launch still goes to the client.</p>':''}<p class="path">${escapeHtml(cmd)}</p>${game.lnkPath?`<p class="path">${escapeHtml(game.lnkPath)}</p>`:""}<p><button class="primary" id="play" type="button">Play</button> <button id="hide" type="button">Hide</button></p>`;
       $("play").onclick = () => launch(game.id);
       $("hide").onclick = () => hide(game.id);
     }
@@ -114,13 +114,13 @@
     async function launch(id) {
       const res = await fetch("/api/launch", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id})});
       const data = await res.json();
-      toast(data.message || (data.ok ? "Запущено" : "Ошибка"));
+      toast(data.message || (data.ok ? "Launched" : "Error"));
     }
     async function hide(id) {
       await fetch("/api/hide", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id})});
       selected = null;
       await refresh();
-      toast("Скрыто. Вернуть можно в настройках.");
+      toast("Hidden. Restore it from settings.");
     }
     document.body.addEventListener("click", (ev) => {
       const src = ev.target.closest("[data-src]");
@@ -136,7 +136,7 @@
     $("add-folder").onclick = async () => {
       const res = await fetch("/api/folder", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:$("folder").value})});
       const data = await res.json();
-      if (!res.ok) { toast(data.message || "Не вышло"); return; }
+      if (!res.ok) { toast(data.message || "Could not add the folder"); return; }
       $("folder").value = "";
       await loadSettings(); await refresh();
     };
@@ -146,7 +146,7 @@
     };
     $("startup").onchange = async (ev) => {
       const res = await fetch("/api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({launchAtStartup: ev.target.checked})});
-      if (!res.ok) { const data = await res.json(); toast(data.message || "Автозапуск не записался"); }
+      if (!res.ok) { const data = await res.json(); toast(data.message || "Launch at startup was not saved"); }
     };
     $("unhide").onclick = async () => {
       await fetch("/api/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({clearHidden:true})});

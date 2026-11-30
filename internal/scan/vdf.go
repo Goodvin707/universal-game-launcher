@@ -124,7 +124,7 @@ func (p *vdfParser) obj() (vdfMap, error) {
 	return nil, errVDF
 }
 
-var errVDF = errString("повреждён vdf")
+var errVDF = errString("corrupt vdf")
 
 type errString string
 

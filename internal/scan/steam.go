@@ -34,7 +34,7 @@ func scanSteam(roots []string) ([]Game, []string) {
 		if text, ok := readText(join(root, "steamapps", "libraryfolders.vdf"), 2_000_000); ok {
 			parsed, err := parseVDF(text)
 			if err != nil {
-				notes = append(notes, "Не удалось разобрать libraryfolders.vdf")
+				notes = append(notes, "Could not parse libraryfolders.vdf")
 				continue
 			}
 			for _, extra := range libraryPaths(parsed) {
@@ -219,7 +219,7 @@ func steamUserShortcuts(root string, seen map[string]struct{}) []Game {
 			}
 			games = append(games, Game{
 				ID: id, Source: SourceSteam, Name: name,
-				Note: "Добавлена в Steam вручную", InstallPath: cwd,
+				Note: NoteSteamManual, InstallPath: cwd,
 				Launch: Launch{Kind: "exe", File: exe, Cwd: cwd},
 			})
 		}
