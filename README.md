@@ -2,6 +2,9 @@
 
 A Windows game launcher written in Go. The registry, the process list, and launches go through ordinary Windows calls. No PowerShell. No Electron.
 
+<img width="1118" height="696" alt="image" src="https://github.com/user-attachments/assets/6d8e4d60-697b-4df0-9dcc-450de594f806" />
+
+
 ## Build in PowerShell
 
 You need [Go 1.22+](https://go.dev/dl/) and Windows 10 or 11. WebView2 is already there with Edge. If the window cannot be created, Polka opens in the browser at `127.0.0.1`.
