@@ -2,8 +2,7 @@
 
 A Windows game launcher written in Go. The registry, the process list, and launches go through ordinary Windows calls. No PowerShell. No Electron.
 
-<img width="1118" height="696" alt="image" src="https://github.com/user-attachments/assets/6d8e4d60-697b-4df0-9dcc-450de594f806" />
-
+<img width="1280" height="800" alt="image" src="https://github.com/user-attachments/assets/ba387cde-d59d-40f3-a4bf-3e305723bafb" />
 
 ## Build in PowerShell
 
